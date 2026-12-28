@@ -173,6 +173,7 @@ function initContactForms() {
   const hiddenInput = document.getElementById('selected-service-input');
 
   pills.forEach((pill) => {
+    pill.dataset.defaultSelected = String(pill.classList.contains('selected'));
     pill.addEventListener('click', () => {
       pill.classList.toggle('selected');
       if (hiddenInput) {
@@ -204,23 +205,27 @@ function initContactForms() {
       }
 
       try {
-        const payload = new URLSearchParams();
-        new FormData(form).forEach((value, key) => payload.append(key, value));
+        const payload = Object.fromEntries(new FormData(form).entries());
         const response = await fetch('https://formsubmit.co/ajax/hello@wecoden.com', {
           method: 'POST',
-          headers: { Accept: 'application/json' },
-          body: payload,
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
         });
-        const result = await response.json();
-        if (!response.ok || result.success === false || result.success === 'false') {
-          throw new Error(result.message || 'The form service could not save your inquiry.');
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error('The form service returned an unexpected response.');
+        }
+        if (!response.ok || (result?.success !== true && result?.success !== 'true')) {
+          throw new Error(result?.message || 'The form service could not save your inquiry.');
         }
         if (statusEl) {
           statusEl.textContent = 'Thank you. Your inquiry has been sent to the Wecoden team. We’ll reply within 1 business day.';
           statusEl.classList.remove('form-status-error');
         }
         form.reset();
-        pills.forEach((pill) => pill.classList.remove('selected'));
+        pills.forEach((pill) => pill.classList.toggle('selected', pill.dataset.defaultSelected === 'true'));
       } catch (error) {
         if (statusEl) {
           statusEl.textContent = `${error.message || 'We could not send your inquiry.'} Please try again or email hello@wecoden.com.`;
