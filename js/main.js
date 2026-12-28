@@ -186,14 +186,19 @@ function initContactForms() {
 
   const forms = document.querySelectorAll('[data-wecoden-form]');
   forms.forEach((form) => {
-    form.addEventListener('submit', (event) => {
+    const endpoint = window.WecodenContactEndpoint;
+    const button = form.querySelector('button[type="submit"]');
+    const deliveryNote = form.querySelector('[data-delivery-note]');
+    if (endpoint && button) {
+      const labels = button.querySelectorAll('.btn-slide-wrap span');
+      if (labels.length) labels.forEach(label => { label.textContent = 'Send Inquiry to Wecoden'; });
+      else button.textContent = 'Send Inquiry to Wecoden';
+    }
+    const defaultPills = Array.from(form.querySelectorAll('.service-pill.selected'));
+    if (endpoint && deliveryNote) deliveryNote.textContent = 'Your inquiry will be sent directly to hello@wecoden.com.';
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const statusEl = form.querySelector('.form-status-msg');
-      if (statusEl) {
-        statusEl.style.display = 'block';
-        statusEl.textContent = 'Your email draft is ready. Please send it from your email app. If it did not open, email hello@wecoden.com directly.';
-        statusEl.classList.remove('form-status-error');
-      }
 
       const serviceInput = form.querySelector('[name="services"]');
       if (serviceInput) {
@@ -202,6 +207,40 @@ function initContactForms() {
       }
 
       const fields = new FormData(form);
+      const showStatus = (message, error = false) => {
+        if (!statusEl) return;
+        statusEl.style.display = 'block';
+        statusEl.textContent = message;
+        statusEl.classList.toggle('form-status-error', error);
+      };
+      if (endpoint) {
+        if (button) button.disabled = true;
+        showStatus('Sending your inquiry…');
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 30000);
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(Object.fromEntries(fields.entries())),
+            signal: controller.signal
+          });
+          const result = await response.json();
+          if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to send your inquiry.');
+          form.reset();
+          form.querySelectorAll('.service-pill').forEach(pill => pill.classList.toggle('selected', defaultPills.includes(pill)));
+          showStatus('Thank you. Your inquiry has been sent to the Wecoden team.');
+        } catch (error) {
+          showStatus(error.name === 'AbortError'
+            ? 'Delivery could not be confirmed. Please check with hello@wecoden.com before retrying.'
+            : (error.message || 'Unable to send your inquiry.') + ' You can also email hello@wecoden.com.', true);
+        } finally {
+          window.clearTimeout(timeout);
+          if (button) button.disabled = false;
+        }
+        return;
+      }
+      showStatus('Please send the draft from your email app. If it did not open, email hello@wecoden.com directly.');
       const body = [
         'Name: ' + (fields.get('name') || ''),
         'Email: ' + (fields.get('email') || ''),
