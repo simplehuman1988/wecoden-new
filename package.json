@@ -5,6 +5,7 @@
   "description": "Wecoden website and self-hosted contact delivery",
   "scripts": {
     "start": "node server.js",
+    "build": "node scripts/build-site.js",
     "test": "node --test"
   },
   "engines": {

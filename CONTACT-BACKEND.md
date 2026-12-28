@@ -23,7 +23,23 @@ running `npm start`.
 Keep the credential in your host's environment settings. The example file
 contains placeholders only. Do not commit real credentials.
 
-## Publish
+## Publish on Netlify
+
+The repository also includes a Netlify build and a serverless contact function.
+Connect the repository to a Netlify project using the `main` branch. Netlify
+reads `netlify.toml` to build the website and function. Add the four SMTP
+variables above to the project's environment, then redeploy. The build enables
+direct email submission when all four variables are present.
+
+Test the Netlify preview by submitting a labeled inquiry and checking
+`hello@wecoden.com`. The website's design remains unchanged. The existing
+GitHub Pages domain will continue using the email draft fallback until the
+domain is connected to the new deployment.
+
+Netlify's free plan has usage limits. See its
+[current pricing](https://www.netlify.com/pricing/) before publishing.
+
+## Publish on another Node host
 
 GitHub Pages serves static files and cannot run this Node server. Its existing
 deployment continues to show the email-draft fallback. For automatic delivery,
