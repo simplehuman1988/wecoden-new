@@ -28,8 +28,9 @@ contains placeholders only. Do not commit real credentials.
 The repository also includes a Netlify build and a serverless contact function.
 Connect the repository to a Netlify project using the `main` branch. Netlify
 reads `netlify.toml` to build the website and function. Add the four SMTP
-variables above to the project's environment, then redeploy. The build enables
-direct email submission when all four variables are present.
+variables above to the project's environment, then redeploy. The Netlify
+build enables the contact function. Mailbox settings are read by the function
+at runtime.
 
 Test the Netlify preview by submitting a labeled inquiry and checking
 `hello@wecoden.com`. The website's design remains unchanged. The existing
