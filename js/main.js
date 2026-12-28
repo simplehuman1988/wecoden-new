@@ -186,19 +186,12 @@ function initContactForms() {
 
   const forms = document.querySelectorAll('[data-wecoden-form]');
   forms.forEach((form) => {
-    window.addEventListener('pageshow', () => {
-      const button = form.querySelector('button[type="submit"]');
-      const status = form.querySelector('.form-status-msg');
-      if (button) button.disabled = false;
-      if (status) status.style.display = 'none';
-    });
-    form.addEventListener('submit', () => {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
       const statusEl = form.querySelector('.form-status-msg');
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
       if (statusEl) {
         statusEl.style.display = 'block';
-        statusEl.textContent = 'Sending your inquiry…';
+        statusEl.textContent = 'Your email draft is ready. Please send it from your email app. If it did not open, email hello@wecoden.com directly.';
         statusEl.classList.remove('form-status-error');
       }
 
@@ -208,8 +201,19 @@ function initContactForms() {
           .map((pill) => pill.textContent.trim()).join(', ');
       }
 
-      // Let the browser submit to the form action so FormSubmit can display
-      // its confirmation or activation page.
+      const fields = new FormData(form);
+      const body = [
+        'Name: ' + (fields.get('name') || ''),
+        'Email: ' + (fields.get('email') || ''),
+        'Company: ' + (fields.get('company') || ''),
+        'Region: ' + (fields.get('region') || ''),
+        'Services: ' + (fields.get('services') || ''),
+        '',
+        'Inquiry:',
+        fields.get('message') || ''
+      ].join('\r\n');
+      window.location.href = 'mailto:hello@wecoden.com?subject=' +
+        encodeURIComponent('New Wecoden website inquiry') + '&body=' + encodeURIComponent(body);
     });
   });
 }
