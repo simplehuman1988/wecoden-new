@@ -13,7 +13,12 @@ exports.handler = async event => {
     return reply(400, { ok: false, message: 'Invalid inquiry.' });
   }
   const mail = createMailTransport();
-  if (!mail) return reply(503, { ok: false, message: 'Email delivery is not configured.' });
+  if (!mail) {
+    const missing = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD']
+      .filter(name => !process.env[name]);
+    console.error('Missing mailbox settings: ' + missing.join(', '));
+    return reply(503, { ok: false, message: 'Email delivery is temporarily unavailable.' });
+  }
   const result = await sendInquiry(input, mail.transport, mail.sender);
   return reply(result.status, result.body);
 };
