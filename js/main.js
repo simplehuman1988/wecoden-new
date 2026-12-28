@@ -173,7 +173,6 @@ function initContactForms() {
   const hiddenInput = document.getElementById('selected-service-input');
 
   pills.forEach((pill) => {
-    pill.dataset.defaultSelected = String(pill.classList.contains('selected'));
     pill.addEventListener('click', () => {
       pill.classList.toggle('selected');
       if (hiddenInput) {
@@ -187,8 +186,13 @@ function initContactForms() {
 
   const forms = document.querySelectorAll('[data-wecoden-form]');
   forms.forEach((form) => {
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    window.addEventListener('pageshow', () => {
+      const button = form.querySelector('button[type="submit"]');
+      const status = form.querySelector('.form-status-msg');
+      if (button) button.disabled = false;
+      if (status) status.style.display = 'none';
+    });
+    form.addEventListener('submit', () => {
       const statusEl = form.querySelector('.form-status-msg');
       const submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
@@ -204,36 +208,8 @@ function initContactForms() {
           .map((pill) => pill.textContent.trim()).join(', ');
       }
 
-      try {
-        const payload = Object.fromEntries(new FormData(form).entries());
-        const response = await fetch('https://formsubmit.co/ajax/hello@wecoden.com', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        let result;
-        try {
-          result = await response.json();
-        } catch {
-          throw new Error('The form service returned an unexpected response.');
-        }
-        if (!response.ok || (result?.success !== true && result?.success !== 'true')) {
-          throw new Error(result?.message || 'The form service could not save your inquiry.');
-        }
-        if (statusEl) {
-          statusEl.textContent = 'Thank you. Your inquiry has been sent to the Wecoden team. We’ll reply within 1 business day.';
-          statusEl.classList.remove('form-status-error');
-        }
-        form.reset();
-        pills.forEach((pill) => pill.classList.toggle('selected', pill.dataset.defaultSelected === 'true'));
-      } catch (error) {
-        if (statusEl) {
-          statusEl.textContent = `${error.message || 'We could not send your inquiry.'} Please try again or email hello@wecoden.com.`;
-          statusEl.classList.add('form-status-error');
-        }
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-      }
+      // Let the browser submit to the form action so FormSubmit can display
+      // its confirmation or activation page.
     });
   });
 }
